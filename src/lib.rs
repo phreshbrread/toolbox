@@ -1,6 +1,7 @@
 use std::{
     io::{self, Write},
-    process,
+    process, thread,
+    time::{Duration, Instant},
 };
 
 pub fn read_line_as_string() -> Result<String, io::Error> {
@@ -24,4 +25,22 @@ pub fn die<T: Into<Box<str>>>(msg: T) -> ! {
     println!("{}", msg.into());
     any_key_continue();
     process::exit(1);
+}
+
+pub fn precise_interval_loop<F: FnMut()>(interval: Duration, mut task: F) {
+    let mut next_tick = Instant::now();
+
+    loop {
+        next_tick += interval;
+
+        // Run closure given to this function
+        task();
+
+        let now = Instant::now();
+        if now < next_tick {
+            thread::sleep(next_tick - now);
+        } else {
+            next_tick = now;
+        }
+    }
 }
